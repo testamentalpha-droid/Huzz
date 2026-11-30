@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Gravity Flip: Mission Rich Life</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#130d24;font-family:system-ui,Arial;color:#fff}
+#wrap{height:100%;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 15%,#49306e,#130d24 65%)}
+canvas{width:min(100vw,56.25vh);height:min(177.78vw,100vh);max-width:100vw;max-height:100vh;aspect-ratio:9/16;background:#20163a;touch-action: manipulation}
+#hint{position:fixed;bottom:12px;left:0;right:0;text-align:center;font-size:12px;color:#d8c9f4;pointer-events:none}
+</style>
+</head>
+<body>
+<div id="wrap"><canvas id="game" width="450" height="800" aria-label="Gravity Flip game"></canvas></div>
+<div id="hint">Tap to flip gravity · Collect gems and style tokens · Avoid hazards</div>
+<script>
+(() => {
+const c=document.getElementById('game'),x=c.getContext('2d');
+const W=450,H=800;
+let state='ready',score=0,gems=0,progress=0,speed=4,spawn=0,items=[],last=0;
+const player={x:105,y:590,w:48,h:64,vy:0,gravity:1,flash:0};
+const ground=690,ceiling=110;
+function reset(){state='run';score=0;gems=0;progress=0;speed=4;spawn=0;items=[];player.y=ground-player.h;player.vy=0;player.gravity=1;player.flash=0}
+function flip(){if(state==='ready'||state==='over'||state==='win'){reset();return}player.gravity*=-1;player.vy=player.gravity*5}
+function addItem(){let r=Math.random();items.push({x:W+30,y:r<.5?ground-65:ceiling+35,type:r<.36?'gem':r<.68?'style':'hazard',taken:false})}
+function roundRect(ctx,xx,yy,w,h,r,fill){ctx.beginPath();ctx.roundRect(xx,yy,w,h,r);ctx.fillStyle=fill;ctx.fill()}
+function draw(){
+x.clearRect(0,0,W,H);
+let g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,'#342052');g.addColorStop(1,'#171027');x.fillStyle=g;x.fillRect(0,0,W,H);
+for(let i=0;i<24;i++){let sx=(i*83-(progress*.25)%520+520)%520, sy=70+(i*47)%570;x.fillStyle='#ffffff22';x.beginPath();x.arc(sx,sy,2,0,7);x.fill()}
+roundRect(x,0,ceiling-18,W,18,0,'#a77be8');roundRect(x,0,ground,W,H-ground,0,'#a77be8');
+x.fillStyle='#f6d6ff';x.font='bold 22px system-ui';x.fillText('HUZZ',24,48);
+x.font='bold 16px system-ui';x.fillText('GEMS '+gems,320,48);x.fillText('SCORE '+score,24,82);
+x.fillStyle='#ffffff22';roundRect(x,24,100,402,9,5,'#ffffff22');roundRect(x,24,100,402*Math.min(progress/1000,1),9,5,'#ffca70');
+items.forEach(o=>{if(o.taken)return;if(o.type==='gem'){x.fillStyle='#72f4ff';x.beginPath();x.moveTo(o.x,o.y-16);x.lineTo(o.x+13,o.y);x.lineTo(o.x,o.y+16);x.lineTo(o.x-13,o.y);x.closePath();x.fill()}else if(o.type==='style'){roundRect(x,o.x-13,o.y-13,26,26,7,'#ff72c6');x.fillStyle='#fff';x.font='bold 17px system-ui';x.fillText('★',o.x-9,o.y+6)}else{roundRect(x,o.x-17,o.y-20,34,40,6,'#ff665f');x.fillStyle='#501b35';x.fillRect(o.x-4,o.y-13,8,26)}});
+ // Huzz: friendly, stylized fashion-runner avatar
+ let py=player.y;
+ x.save();x.translate(player.x,py);
+ x.fillStyle='#100b1d66';x.beginPath();x.ellipse(24,66,27,7,0,0,7);x.fill();
+ // legs
+ roundRect(x,8,45,13,19,5,'#29213d');roundRect(x,27,45,13,19,5,'#29213d');
+ roundRect(x,4,58,20,8,4,'#f5c2e7');roundRect(x,25,58,20,8,4,'#f5c2e7');
+ // torso and jacket
+ roundRect(x,7,23,35,29,9,'#b94d91');roundRect(x,11,26,27,22,6,'#f4d9ef');
+ // head and hair
+ x.fillStyle='#f2c5a9';x.beginPath();x.arc(24,13,18,0,7);x.fill();
+ x.fillStyle='#24152c';x.beginPath();x.arc(24,10,19,Math.PI,Math.PI*2);x.lineTo(43,22);x.quadraticCurveTo(34,17,31,5);x.quadraticCurveTo(18,21,5,20);x.closePath();x.fill();
+ // eyes + smile
+ x.fillStyle='#24152c';x.beginPath();x.arc(18,14,2,0,7);x.arc(30,14,2,0,7);x.fill();
+ x.strokeStyle='#9a456e';x.lineWidth=2;x.beginPath();x.arc(24,19,5,.2,2.8);x.stroke();
+ // sunglasses on head
+ x.strokeStyle='#f7d37c';x.lineWidth=3;x.beginPath();x.moveTo(10,4);x.lineTo(38,4);x.stroke();
+ x.restore();
+ if(state==='ready'||state==='over'||state==='win'){
+ x.fillStyle='#090615bb';x.fillRect(25,280,400,190);x.textAlign='center';
+ x.fillStyle='#fff';x.font='bold 30px system-ui';x.fillText(state==='ready'?'GRAVITY FLIP':state==='win'?'MANSION REACHED!':'RUN OVER',225,335);
+ x.font='18px system-ui';x.fillText(state==='ready'?'Tap to start your run':state==='win'?'You made it to the rich life!':'Tap to try again',225,380);
+ x.font='14px system-ui';x.fillText('Flip gravity · Collect gems · Avoid hazards',225,420);x.textAlign='left';
+ }
+}
+function update(dt){
+if(state!=='run')return;
+let d=dt/16.67;progress+=speed*d;score+=Math.floor(d);speed=Math.min(7,speed+.0008*d);
+player.vy+=.55*player.gravity*d;player.y+=player.vy*d;
+if(player.y<ceiling){player.y=ceiling;player.vy=0}
+if(player.y+player.h>ground){player.y=ground-player.h;player.vy=0}
+spawn-=d;if(spawn<=0){addItem();spawn=58+Math.random()*38}
+for(const o of items){o.x-=speed*d;if(!o.taken&&Math.abs(o.x-player.x)<37&&Math.abs(o.y-(player.y+player.h/2))<48){o.taken=true;if(o.type==='gem'){gems++;score+=25}else if(o.type==='style'){score+=15}else{player.flash=12;state='over'}}}
+items=items.filter(o=>o.x>-40&&!o.taken);
+if(progress>1000)state='win';
+}
+function loop(t){let dt=Math.min(32,t-last||16);last=t;update(dt);draw();requestAnimationFrame(loop)}
+c.addEventListener('pointerdown',flip);window.addEventListener('keydown',e=>{if(e.code==='Space'||e.code==='ArrowUp')flip()});
+requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
